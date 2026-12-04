@@ -135,6 +135,11 @@ function daVecchio(x) {
   Object.assign(n.viaggio, sel.v || {}); n.dueViaggi = !!sel.dueViaggi; n.maxV1 = sel.maxV1 || ''; Object.assign(n.car, sel.car || {});
   return n;
 }
+function haVecchia() { try { return !!JSON.parse(localStorage.getItem(VECCHIA) || 'null'); } catch (e) { return false; } }
+function aggiornaDaVecchia() {
+  if (!confirm('Aggiornare con i dati di «Oggetti in Scatola»?\n\nI dati di questa app vengono sostituiti dalla copia di quelli dell\'app vecchia (che non viene modificata).')) return;
+  importaVecchia();
+}
 function importaVecchia() { try { d = daVecchio(JSON.parse(localStorage.getItem(VECCHIA))); salva(); vai(1); } catch (e) { alert('Non riesco a leggere i dati: ' + e.message); } }
 function importaFile(inp) {
   const f = inp.files[0]; if (!f) return;
@@ -168,6 +173,7 @@ function p1() {
   const lista = ks.filter(k => !q || nome(k).toLowerCase().includes(q) || oggettiDi(k).some(o => String(o.nome).toLowerCase().includes(q)));
   return `<div class="guida">Ogni scatola: <b>numero, peso, misure</b> e cosa c'è dentro. Tocca una scatola per aprirla.</div>
     <div class="tot">${ks.filter(k => !isSpec(k)).length} colli · ${kg(kgT)} · ${m3(lT)}${senza ? ` · <span class="rosso">${senza} senza peso o misure</span>` : ''}</div>
+    ${haVecchia() ? `<div class="no-print" style="margin-bottom:8px"><button class="btn" onclick="aggiornaDaVecchia()">🔄 Aggiorna dall'app vecchia</button></div>` : ''}
     <div class="card no-print"><input type="text" placeholder="🔍 Cerca una scatola o un oggetto" value="${esc(cerca)}" id="cerca" oninput="cerca=this.value;disegna();const e=document.getElementById('cerca');e.focus();e.setSelectionRange(e.value.length,e.value.length)"></div>
     <div class="card">${lista.map(k => {
       const m = d.meta[k] || {}, o = oggettiDi(k), p = pericoli(k), manca = !isSpec(k) && (!peso(k) || !litri(m));
