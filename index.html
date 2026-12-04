@@ -36,7 +36,7 @@ label.f { display: block; font-size: 0.8rem; color: #4a5568; margin: 6px 0 2px; 
 .g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
 .per { color: #c53030; font-weight: 700; font-size: 0.78rem; }
 details.av { margin-top: 10px; } details.av summary { cursor: pointer; color: #4a5568; font-size: 0.88rem; }
-.ck { width: 26px; height: 26px; }
+.ck { width: 26px; height: 26px; flex-shrink: 0; }
 .avviso { background: #fffaf0; border: 1px solid #ed8936; border-radius: 9px; padding: 8px 10px; font-size: 0.88rem; margin-bottom: 10px; }
 table.voci { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
 table.voci td, table.voci th { border-bottom: 1px solid #edf2f7; padding: 5px 4px; vertical-align: top; text-align: left; }
@@ -220,7 +220,7 @@ function p0() {
     <div class="card"><b>🔒 Scatole aperte e chiuse</b>${ks.map(k => `<div class="riga"><div class="num">${esc(codice(k))}</div><div class="t">${esc(nome(k))}<small>${peso(k) ? kg(peso(k)) : '<span class="rosso">peso?</span>'} · ${litri(d.meta[k] || {}) ? 'misure ok' : '<span class="rosso">misure?</span>'} · ${oggettiDi(k).length} oggetti</small></div>
       <label style="font-size:.8rem;text-align:center">${chiusa(k) ? '🔒' : '🔓'}<br><input type="checkbox" class="ck" ${chiusa(k) ? 'checked' : ''} onchange="setChiusa('${k}',this.checked)"></label></div>`).join('')}</div>
     <div class="card"><b>👯 Possibili doppioni (${dop.length})</b>${dop.length ? dop.map(l => `<div class="riga"><div class="t">${l.map(([n, k]) => esc(n) + ' <small style="display:inline">(' + esc(isSpec(k) ? SPECIALI[k] : codice(k)) + ')</small>').join(' · ')}</div></div>`).join('') : '<div style="color:#718096;font-size:.88rem">Nessuno.</div>'}</div>
-    ${haVecchia() ? `<div class="card"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="ck" ${d.soloNuova ? 'checked' : ''} onchange="d.soloNuova=this.checked;salva();disegna()"> Uso <b>solo questa app</b> (nascondi «Aggiorna dall'app vecchia», così non sovrascrivo per sbaglio il lavoro fatto qui)</label></div>` : ''}
+    ${haVecchia() ? `<div class="card"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="ck" ${d.soloNuova ? 'checked' : ''} onchange="d.soloNuova=this.checked;salva();disegna()"><span>Uso <b>solo questa app</b> (nascondi «Aggiorna dall'app vecchia», così non sovrascrivo per sbaglio il lavoro fatto qui)</span></label></div>` : ''}
     <button class="btn pri" onclick="vai(1)">Avanti: scatole →</button>`;
 }
 function importaVecchia() { try { d = daVecchio(JSON.parse(localStorage.getItem(VECCHIA))); salva(); vai(1); } catch (e) { alert('Non riesco a leggere i dati: ' + e.message); } }
@@ -333,7 +333,7 @@ function p2() {
   const tf = totali(F), ta = totali(A), max = n0(d.maxV1);
   let h = `<div class="guida">Per ogni collo scegli <b>🚚 Furgone</b> o <b>🚗 Auto</b>. Quelli senza scelta restano «da decidere».</div>
     <div class="tot">🚚 Furgone: ${tf.n} colli · ${kg(tf.kg)} · ${m3(tf.l)}${['casa', 'box'].map(l => { const t = totali(F.filter(k => !isSpec(k) && luogo(k) === l)); return t.n ? `<br><span style="font-weight:400">&nbsp;&nbsp;${LUOGHI[l]}: ${t.n} colli · ${kg(t.kg)}</span>` : ''; }).join('')}<br>🚗 Auto: ${ta.n} colli · ${kg(ta.kg)} · ${m3(ta.l)}${X.length ? `<br><span class="rosso">❓ Da decidere: ${X.length}</span>` : ''}</div>
-    <div class="card no-print"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="ck" ${d.dueViaggi ? 'checked' : ''} onchange="d.dueViaggi=this.checked;salva();disegna()"> Il furgone fa <b>due viaggi</b></label>`;
+    <div class="card no-print"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="ck" ${d.dueViaggi ? 'checked' : ''} onchange="d.dueViaggi=this.checked;salva();disegna()"><span>Il furgone fa <b>due viaggi</b></span></label>`;
   if (d.dueViaggi) {
     const t1 = totali(F.filter(k => viaggio(k) === '1')), t2 = totali(F.filter(k => viaggio(k) === '2'));
     h += `<label class="f">Peso massimo 1° viaggio (kg, solo merce)</label><input type="number" inputmode="decimal" value="${esc(d.maxV1)}" onchange="d.maxV1=this.value;salva();disegna()">
@@ -383,7 +383,7 @@ function p3() {
   return `<div class="guida no-print">L'elenco per la dogana si fa da solo, raggruppato a voci con quantità e valore. Scegli la lista e stampa.</div>
     <div class="card no-print"><div class="seg" style="width:max-content"><button class="${listaD === 'f' ? 'on' : ''}" onclick="listaD='f';disegna()">🚚 Furgone</button><button class="${listaD === 'a' ? 'on' : ''}" onclick="listaD='a';disegna()">🚗 Auto</button></div>
       ${listaD === 'f' && d.dueViaggi ? `<div class="seg" style="width:max-content;margin-top:6px">${[['tutti', 'Tutto'], ['1', 'Viaggio 1'], ['2', 'Viaggio 2']].map(([v, x]) => `<button class="${filtroV === v ? 'on' : ''}" onclick="filtroV='${v}';disegna()">${x}</button>`).join('')}</div>` : ''}
-      <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" class="ck" ${d.colliNum ? 'checked' : ''} onchange="d.colliNum=this.checked;salva();disegna()"> Mostra i numeri dei colli (versione per il controllo)</label>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" class="ck" ${d.colliNum ? 'checked' : ''} onchange="d.colliNum=this.checked;salva();disegna()"><span>Mostra i numeri dei colli (versione per il controllo)</span></label>
       <button class="btn pri" style="margin-top:8px" onclick="window.print()">🖨️ Stampa / PDF</button></div>
     <div class="card"><h2 style="margin:0">${tit}</h2><div style="font-size:.8rem;color:#4a5568">${new Date().toLocaleDateString('it-IT')}</div>
       <div class="tot" style="margin-top:6px">${nColli} colli · ${kg(t.kg)} · valore totale CHF ${Math.round(tv)}${vuoti.length ? ' + ' + vuoti.length + ' da indicare' : ''}</div>
