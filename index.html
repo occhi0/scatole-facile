@@ -273,10 +273,10 @@ function dettaglio(k) {
   return `<button class="btn" onclick="aperta=null;disegna()">← Tutte le scatole</button>
     <div class="card"><h2 style="margin:4px 0 8px">${esc(isSpec(k) ? nome(k) : (isCont(k) ? 'Mobile ' + codice(k) : 'Scatola ' + k))}${!isSpec(k) ? ` <label style="font-size:.9rem;font-weight:400;float:right">${chiusa(k) ? '🔒 chiusa' : '🔓 aperta'} <input type="checkbox" class="ck" style="vertical-align:middle" ${chiusa(k) ? 'checked' : ''} onchange="setChiusa('${k}',this.checked)"></label>` : ''}</h2>
     ${isSpec(k) ? '' : `<label class="f">Nome</label><input type="text" value="${esc(m.nome)}" onchange="setMeta('${k}','nome',this.value.trim())">
-    <div class="g3"><div><label class="f">Peso (kg)</label><input type="number" inputmode="decimal" value="${esc(m.peso)}" onchange="setMeta('${k}','peso',this.value)"></div>
-    <div><label class="f">Lungh. (cm)</label><input type="number" inputmode="decimal" value="${esc(m.lung)}" onchange="setMeta('${k}','lung',this.value)"></div>
-    <div><label class="f">Largh. (cm)</label><input type="number" inputmode="decimal" value="${esc(m.prof)}" onchange="setMeta('${k}','prof',this.value)"></div>
-    <div><label class="f">Altezza (cm)</label><input type="number" inputmode="decimal" value="${esc(m.alt)}" onchange="setMeta('${k}','alt',this.value)"></div></div>`}</div>
+    <label class="f">Misure (cm)</label><div class="g3"><div><label class="f">Lunghezza</label><input type="number" inputmode="decimal" value="${esc(m.lung)}" onchange="setMeta('${k}','lung',this.value)"></div>
+    <div><label class="f">Larghezza</label><input type="number" inputmode="decimal" value="${esc(m.prof)}" onchange="setMeta('${k}','prof',this.value)"></div>
+    <div><label class="f">Altezza</label><input type="number" inputmode="decimal" value="${esc(m.alt)}" onchange="setMeta('${k}','alt',this.value)"></div></div>
+    <div class="g3"><div><label class="f">Peso (kg)</label><input type="number" inputmode="decimal" value="${esc(m.peso)}" onchange="setMeta('${k}','peso',this.value)"></div></div>`}</div>
     <div class="card"><b>Dentro (${o.length})</b>${o.map((x, i) => `<div class="riga"><div class="t">${esc(x.nome)}<small>${x.valore != null && x.valore !== '' ? 'CHF ' + esc(x.valore) : 'senza valore'}${x.pericolo ? ' · <span class="per">' + PERIC[x.pericolo] + '</span>' : ''}</small></div>
       <button class="btn picc" onclick="modOgg('${k}',${i})">✏️</button><button class="btn picc ross" onclick="delOgg('${k}',${i})">✕</button></div>`).join('')}
       ${figlie(k).map(f => `<div class="riga" onclick="apri('${f}')" style="cursor:pointer"><div class="t">📦 Dentro c'è la scatola ${f}<small>${oggettiDi(f).length} oggetti</small></div><span>›</span></div>`).join('')}
