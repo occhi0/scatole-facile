@@ -10,7 +10,7 @@ body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; ba
 header { background: #2b6cb0; color: #fff; padding: 10px 14px 0; position: sticky; top: 0; z-index: 5; }
 header h1 { margin: 0 0 8px; font-size: 1.1rem; }
 .passi { display: flex; gap: 2px; overflow-x: auto; }
-.passi button { flex: 1; min-width: 64px; border: 0; background: rgba(255,255,255,.15); color: #fff; padding: 7px 2px 8px; font-size: 0.72rem; border-radius: 8px 8px 0 0; cursor: pointer; line-height: 1.2; }
+.passi button { flex: 1; min-width: 54px; border: 0; background: rgba(255,255,255,.15); color: #fff; padding: 7px 2px 8px; font-size: 0.72rem; border-radius: 8px 8px 0 0; cursor: pointer; line-height: 1.2; }
 .passi button b { display: block; font-size: 1.05rem; }
 .passi button.on { background: #f4f6f8; color: #2b6cb0; font-weight: 700; }
 main { padding: 12px; max-width: 760px; margin: 0 auto; }
@@ -47,7 +47,19 @@ table.voci .altro { color: #c53030; font-size: 0.75rem; }
 table.voci tr.vuota td { border-bottom: 1px solid #a0aec0; height: 1.5em; }
 table.voci tr.totale td { border-top: 2px solid #000; border-bottom: 0; font-weight: 800; }
 .solo-stampa { display: none; }
+#stampa { display: none; }
+.et { border: 2px dashed #a0aec0; text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 6mm; box-sizing: border-box; page-break-inside: avoid; }
+.et .n { font-weight: 900; line-height: 1; }
+.et .nm { font-weight: 700; margin-top: 4mm; }
+.et .info { margin-top: 3mm; }
+.et1 { width: 100%; height: 255mm; } .et1 .n { font-size: 190pt; } .et1 .nm { font-size: 28pt; } .et1 .info { font-size: 20pt; }
+.et4wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+.et4 { height: 125mm; } .et4 .n { font-size: 96pt; } .et4 .nm { font-size: 15pt; } .et4 .info { font-size: 12pt; }
+.et .per { font-size: 14pt; color: #000; border: 2px solid #000; padding: 1mm 3mm; margin-top: 3mm; }
+.pb { break-after: page; page-break-after: always; }
+table.lista { width: 100%; border-collapse: collapse; font-size: 10pt; } table.lista td, table.lista th { border-bottom: 1px solid #ccc; padding: 3px 4px; text-align: left; } table.lista .r { text-align: right; }
 @media print {
+  body.stampa-on #main { display: none !important; } body.stampa-on #stampa { display: block !important; }
   header, .no-print, .guida { display: none !important; }
   body { background: #fff; font-size: 10pt; } main { padding: 0; max-width: none; }
   .card { box-shadow: none; padding: 0; } .solo-stampa { display: block; }
@@ -62,6 +74,7 @@ table.voci tr.totale td { border-top: 2px solid #000; border-bottom: 0; font-wei
   <nav class="passi" id="passi"></nav>
 </header>
 <main id="main"></main>
+<div id="stampa"></div>
 <input type="file" id="file" accept=".json,application/json,.txt" style="display:none" onchange="importaFile(this)">
 <script>
 // Dati salvati SOLO su questo dispositivo, con una chiave propria: l'app "Oggetti in Scatola" non viene mai modificata.
@@ -73,6 +86,7 @@ const PERIC = { b: '🔋 batterie', i: '🔥 infiammabile', a: '⚠️ altro' };
 const VOCI = [["Cerchioni con pneumatici estivi (VW Golf)", "pz", ["cerchioni"]], ["Tastiere e mouse", "pz", ["tastier", "mouse"]], ["Stampanti 3D e incisore laser", "pz", ["snapmaker a350", "bambulab"]], ["Accessori per stampa 3D e laser (modulo rotativo, essiccatore filamenti)", "pz", ["rotary", "creality", "base snap"]], ["Bobine di filamento per stampa 3D", "pz", ["filamenti 3d"]], ["Plotter da taglio e stampante fotografica", "pz", ["cricut", "liene"]], ["Computer (PC)", "pz", ["pc n."]], ["Monitor", "pz", ["schermi"]], ["Tablet, tavoletta grafica ed e-reader", "pz", ["remarkable", "ipad", "kindle", "tavoletta grafica"]], ["Hard disk, NAS e lettori per hard disk", "pz", ["hard disk", "nas qnap"]], ["Fotocamere e obiettivi", "pz", ["sony alfa", "macchine fotografiche"]], ["Videocamere", "pz", ["videocamer"]], ["Drone e stabilizzatore", "pz", ["dji"]], ["Elettrostimolatori e materiale di consumo", "pz", ["compex", "globus", "elettrostimolatore"]], ["Apparecchi per la salute (pressione, aerosol, ginnastica respiratoria)", "pz", ["sfigmomanometro", "aerosol", "ginnastica polmone"]], ["Apparecchi per radionica", "pz", ["combo remedy", "mri", "rad. aspis", "strumento rad", "tavoletta tesla", "aether", "aetherone"]], ["Piccola elettronica (registratori, amplificatore, Chromecast, vecchi cellulari, cuffie, power bank, telefoni, scanner, ecc.)", "pz", ["registrator", "amplificatore", "chromcast", "cellulari vecchi", "cuffie", "power bank", "fritzfon", "raspberry progetto", "c-pen", "scanmarker", "scanner", "puntatore laser", "penna laser", "heskina", "linhoget", "proteus", "bellab", "calcolatric", "lampada uv", "periferiche usb", "ventole usb", "ventilatore usb", "repellente", "etichettatrice", "plastificatrice", "rilegatore"]], ["Piccoli elettrodomestici (stufetta, ventilatori)", "pz", ["stufetta", "ventilatore"]], ["Lampadine", "pz", ["lampadine"]], ["Cavi, alimentatori, prolunghe, spine e adattatori", "lotto", ["cavi", "alimentatori", "prolunghe", "riduttori", "spine", "presa accendisigari", "cd di installazione", "guaina"]], ["Componenti elettronici per hobby e attrezzi (Arduino, Raspberry, multimetro, saldatore)", "pz", ["arduino", "raspberry", "multimetro", "saldatore", "pompa acquario", "elettricista", "attrezzi per pc"]], ["Piccoli elettrodomestici da cucina (frullatori, tostapane, raclette, spremiagrumi elettrico)", "pz", ["frullatore", "tosta pane", "raclett", "spremiagrumi elettrico"]], ["Ferri da stiro e apparecchio a ozono", "pz", ["ferri da stiro", "ozono"]], ["Prodotti e accessori per la pulizia (aspirapolvere, mocio, panni)", "lotto", ["folletto", "mocho", "stracci", "copertura ferro", "panni", "spugne", "deodorante"]], ["Articoli per la cura personale (depilazione)", "pz", ["depilazione"]], ["Pentole e cocotte (compresa pentola a pressione)", "pz", ["pentol", "cocotte", "tegamin"]], ["Padelle", "pz", ["padelle", "padella"]], ["Piatti", "pz", ["piatti"]], ["Ciotole", "pz", ["ciotole", "ciotola di"]], ["Taglieri", "pz", ["taglieri ", "tagliere"]], ["Posate (servizio completo)", "pz1", ["completo posate", "set posate"]], ["Contenitori per alimenti", "pz", ["contenitori alimentari"]], ["Borracce e thermos", "pz", ["borracce", "thermos"]], ["Utensili e piccoli articoli da cucina", "lotto", ["colino", "placca forno", "scola bicchieri", "sottobicchier", "contenitore frigo", "pressino", "vacum", "porta the", "vaporiera", "tovagliette", "coperchi", "galletto", "utensili", "imbuti", "portauova", "reggi toast", "spremiagrumi", "nespresso", "contenitore rifiuti", "cucchiai da portata", "paletta", "porta posate", "scola posate", "siberini", "taglia verdure", "termometro da cucina", "caraffa", "coltelli", "contenitori pasta", "contenitori plastica", "contenitore plastica", "filtri acqua", "pirottini", "trita verdure", "bicchieri", "essiccatore pasta", "mattarello", "pestello", "presine", "pressini", "saccapoche", "sacchetti carta", "scola verdure", "spessori per sfoglia"]], ["Libri", "pz", ["emozioni congelate", "tarocchi", "storie sociali", "ninfa", "radiestesia applicata", "rune", "salva te stesso", "merck"]], ["Documenti personali, appunti di studio e dispense", "lotto", ["document", "dispense", "appunti", "grafici", "mappe"]], ["Quaderni", "pz", ["quaderni"]], ["Raccoglitori per francobolli", "pz", ["francobolli"]], ["Materiale da disegno e pittura", "lotto", ["fogli da disegno", "cessetti", "compasso", "inchiostro", "polvere colorante", "acrilici", "matite colorate", "matite grafite", "pastelli", "calligrafia", "pennini", "tela con grafico"]], ["Cancelleria, carta e articoli da ufficio", "lotto", ["astuccio", "colla", "colle", "elastici", "etichette", "evidenziatore", "ferma fogli", "gomme", "graffette", "matite", "mine", "mollette", "penna", "penne", "pennarelli", "perforatrice", "post-it", "powerstrips", "puntine", "refill", "righelli", "nastro adesivo", "saldatrice fogli", "segna libro", "sfumini", "spillatrice", "stasera", "taglia angoli", "taglierina", "cutting mat", "tasche triangolari", "temperamatite", "cancelleria", "carta", "fogli", "risma", "dorsi", "timbri n", "cutter", "sacchetti regalo", "cariche etichettatrice", "calcolatrice n"]], ["Calzature", "paia", ["birkenstock", "ciabatte", "sandali", "scarpe skechers", "zoccoli di lavoro"]], ["Sacchi a pelo", "pz", ["sacco a pelo"]], ["Tappetini e accessori yoga", "pz", ["tappeto yoga", "cintura yoga", "mattonella yoga"]], ["Articoli sanitari e ortopedici (tutori, bende, cerotti, pannolini, ecc.)", "lotto", ["tutor", "scarpa piede", "bende", "cerotti", "lacci emostatico", "materiale sanitario", "reggi flebo", "pannolini", "maschere viso", "tape per kinesiologia"]], ["Farmaci e integratori per uso personale", "lotto", ["farmaci", "integratori"]], ["Accessori per gatto", "pz", ["batterie x distributore", "gatt", "erbagatta", "sabbia lettiera", "tappetino gomma"]], ["Attrezzatura per saponi artigianali (stampi, taglierina, timbri)", "pz", ["stampi sapone", "taglierina per sapone", "timbri lettere"]], ["Oli vegetali e materie prime per saponi (confezioni)", "conf", ["olio", "aloe", "glda", "glicerina", "sapone di marsiglia", "sodio"]], ["Resina epossidica e silicone per stampi (confezioni)", "conf", ["resina", "silicone"]], ["Vetreria da distillazione per hobby", "pz", ["distillatore", "soxhlet", "supporti soxlhet"]], ["Gel combustibile", "pz", ["gel combustibile"]], ["Essenze profumate (flaconi)", "pz", ["essenze profumo"]], ["Materiale per bricolage, bigiotteria e lavori a maglia", "lotto", ["fogli betulla", "plexiglas", "compensato", "scatole di legno", "scatole legno", "fili metallici", "tag nfc", "cera d", "borchiatrice", "punzonatrice", "martello", "set viti", "attack", "kit cucito", "ferri maglia", "gomitoli", "bigiotteria", "filo nero", "materiale per manufatti", "bottigliette", "porta bottigliette", "gufo", "forma per silicone", "case arduino"]], ["Attrezzi e materiali per lavori di casa (pittura, silicone, stucco, ferramenta)", "lotto", ["ferramenta", "pittura", "stucco", "spuma espansa", "schiuma espansa", "ferma porte", "sposta mobili", "pennelli", "pistola per silicone", "silicone in tubo", "spatole per silicone"]], ["Candele, incenso e articoli per meditazione", "lotto", ["candel", "lumini", "incenso", "salvia", "cannelli di zolfo", "campana tibetana", "pendolo", "cristalli", "pietre naturali", "budda"]], ["Oggetti decorativi (anche natalizi)", "lotto", ["bomboniere", "babbo natale", "cuore di latta", "ghirlanda", "lucine", "maracas", "palloncini", "sacchetti di tulle"]], ["Giochi", "pz", ["giochi"]], ["Contenitori, cassette e piccoli scaffali portaoggetti", "pz", ["contenitori ikea", "variera", "cassett", "cassete", "scatola 21-22", "scatola porta attrezzi", "scatole ikea", "scaffale metallico", "scatola jysk", "scatola plastica", "organizzatori bambu", "contenitore porta oggetti", "scatole porta documenti", "cestino da appendere"]], ["Abbigliamento e accessori personali (occhiali, borsa, custodie, ecc.)", "lotto", ["occhiali da sole", "borsa", "buste per spesa", "parrucca", "cuscino collo", "custodie", "laccetti"]], ["Mobili smontati: BESTÅ (5 elementi)", "pz1", ["n.1 - 60x", "n.2 - 60x", "n.3 - 35x", "n.4 - 60x"]], ["Mobili smontati: scaffale IKEA (montanti, ripiani, pannelli)", "pz1", ["copertura posteriore", "montandi", "ripiani - 80", "zoccolo anteriore"]], ["Mobili: Kallax con inserti e ripiani in vetro", "pz1", ["kallax bianco", "inserto", "ripiani kallax"]], ["Piccoli mobili: paravento, sedie, tavolino, tavolo", "pz", ["paravento", "sedie", "tavolino", "tavolo fumetto"]]];
 const VOCI_OVR = {"cariche etichettatrice": "Cancelleria, carta e articoli da ufficio", "filo nero cerato": "Materiale per bricolage, bigiotteria e lavori a maglia", "dispense radionica": "Documenti personali, appunti di studio e dispense", "taglierina per sapone": "Attrezzatura per saponi artigianali (stampi, taglierina, timbri)", "tela con grafico": "Oggetti decorativi (anche natalizi)", "pistola per silicone": "Attrezzi e materiali per lavori di casa (pittura, silicone, stucco, ferramenta)", "silicone in tubo": "Attrezzi e materiali per lavori di casa (pittura, silicone, stucco, ferramenta)", "spatole per silicone": "Attrezzi e materiali per lavori di casa (pittura, silicone, stucco, ferramenta)", "lacci silicone": "Utensili e piccoli articoli da cucina", "fogli silicone": "Utensili e piccoli articoli da cucina", "pirottini": "Utensili e piccoli articoli da cucina", "fogli silicone per impasto": "Utensili e piccoli articoli da cucina", "spatole silicone per sapone": "Attrezzatura per saponi artigianali (stampi, taglierina, timbri)", "barattolini per bricolage": "Materiale per bricolage, bigiotteria e lavori a maglia", "accessorio nespresso": "Utensili e piccoli articoli da cucina", "spugne per registratori": "Attrezzi e materiali per lavori di casa (pittura, silicone, stucco, ferramenta)", "poggia posate": "Utensili e piccoli articoli da cucina", "reggi piatti": "Utensili e piccoli articoli da cucina", "sottopentola": "Utensili e piccoli articoli da cucina", "coperchi pentole": "Utensili e piccoli articoli da cucina", "spatole di silicone": "Utensili e piccoli articoli da cucina"};
 let d = nuovo();
+let etFmt = 4, etQuali = 'tutte', listaQuali = 'f';
 let passo = 1, aperta = null, filtroV = 'tutti', listaD = 'f', cerca = '';
 function nuovo() { return { scatole: {}, meta: {}, annidate: {}, dove: {}, viaggio: {}, dueViaggi: false, maxV1: '', car: {}, colliNum: false, ultimoExport: 0 }; }
 function carica() { try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); if (x && x.scatole) d = Object.assign(nuovo(), x); } catch (e) {} }
@@ -96,13 +110,13 @@ const dove = k => d.dove[k] || '';
 const viaggio = k => d.viaggio[k] === '2' ? '2' : '1';
 
 // ── passi ──
-const PASSI = [[1, '📦', 'Scatole'], [2, '🚚', 'Dove vanno'], [3, '📋', 'Dogana'], [4, '✅', 'Carico'], [5, '🏠', 'Arrivo']];
+const PASSI = [[0, '🧰', 'Prepara'], [1, '📦', 'Scatole'], [2, '🚚', 'Dove vanno'], [3, '📋', 'Dogana'], [4, '✅', 'Carico'], [5, '🏠', 'Arrivo']];
 function vai(p) { passo = p; aperta = null; disegna(); window.scrollTo(0, 0); }
 function disegna() {
   document.getElementById('passi').innerHTML = PASSI.map(([n, i, t]) => `<button class="${passo === n ? 'on' : ''}" onclick="vai(${n})"><b>${i}</b>${n}. ${t}</button>`).join('');
   const el = document.getElementById('main');
   if (!Object.keys(d.scatole).length) { el.innerHTML = benvenuto(); return; }
-  el.innerHTML = avvisoBackup() + [null, p1, p2, p3, p4, p5][passo]();
+  el.innerHTML = avvisoBackup() + [p0, p1, p2, p3, p4, p5][passo]();
 }
 function benvenuto() {
   let vecchi = false; try { vecchi = !!JSON.parse(localStorage.getItem(VECCHIA) || 'null'); } catch (e) {}
@@ -124,6 +138,7 @@ function daVecchio(x) {
   n.scatole = JSON.parse(JSON.stringify(x.scatole || {}));
   Object.keys(x.meta || {}).forEach(k => { const m = x.meta[k] || {}; n.meta[k] = { nome: (m.nome || '').trim(), peso: m.peso || '', lung: m.lung || '', prof: m.prof || '', alt: m.alt || '', tipo: m.tipo || '' }; });
   n.annidate = Object.assign({}, x.annidate || {});
+  Object.keys(x.bloccate || {}).forEach(k => { if (x.bloccate[k] && n.meta[k]) n.meta[k].chiusa = true; });
   let sel = {}; try { sel = JSON.parse((x.dogana || {}).sel || '{}'); } catch (e) {}
   if (!sel.auto) { try { sel = JSON.parse(localStorage.getItem('dogana-selezione-v1') || '{}'); } catch (e) {} }
   Object.keys(n.scatole).forEach(k => {
@@ -139,6 +154,69 @@ function haVecchia() { try { return !!JSON.parse(localStorage.getItem(VECCHIA) |
 function aggiornaDaVecchia() {
   if (!confirm('Aggiornare con i dati di «Oggetti in Scatola»?\n\nI dati di questa app vengono sostituiti dalla copia di quelli dell\'app vecchia (che non viene modificata).')) return;
   importaVecchia();
+}
+function stampaHTML(html) {
+  document.getElementById('stampa').innerHTML = html; document.body.classList.add('stampa-on');
+  const fine = () => { document.body.classList.remove('stampa-on'); window.removeEventListener('afterprint', fine); };
+  window.addEventListener('afterprint', fine); setTimeout(() => window.print(), 50);
+}
+// ── 0. PREPARA ──
+const chiusa = k => !!(d.meta[k] || {}).chiusa;
+function setChiusa(k, v) { setMeta(k, 'chiusa', !!v); disegna(); }
+function scatoleVere() { return tutteLeChiavi().filter(k => !isSpec(k)); }
+const normNome = n => String(n || '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/\bn\.?\s*\d+|\bx\s?\d+|\d+/g, ' ').replace(/[^a-zàèéìòù ]/g, ' ').split(/\s+/).filter(w => w.length > 2).slice(0, 2).map(w => w.slice(0, 6)).join(' ');
+function doppioni() {
+  const g = {};
+  Object.keys(d.scatole).forEach(k => (d.scatole[k] || []).forEach(o => { const c = normNome(o.nome); if (c) (g[c] = g[c] || []).push([o.nome, k]); }));
+  return Object.values(g).filter(l => l.length > 1 && new Set(l.map(x => x[1])).size > 1);
+}
+function valoreSimbolico() {
+  const n = Object.values(d.scatole).flat().filter(o => o.valore == null || o.valore === '' || isNaN(o.valore)).length;
+  if (!n) { alert('Tutti gli oggetti hanno già un valore.'); return; }
+  const v = prompt(n + ' oggetti senza valore. Che valore simbolico vuoi dare (CHF)?', '1'); if (v === null) return;
+  const x = Number(String(v).replace(',', '.')); if (isNaN(x)) return;
+  Object.values(d.scatole).flat().forEach(o => { if (o.valore == null || o.valore === '' || isNaN(o.valore)) o.valore = x; }); salva(); disegna();
+}
+function etichetta(k, cls) {
+  const m = d.meta[k] || {}, p = pericoli(k);
+  const info = [peso(k) ? kg(peso(k)) : '', dove(k) === 'f' ? '🚚 Furgone' + (d.dueViaggi ? ' – viaggio ' + viaggio(k) : '') : (dove(k) === 'a' ? '🚗 Auto' : '')].filter(Boolean).join(' · ');
+  return `<div class="et ${cls}"><div class="n">${esc(codice(k))}</div><div class="nm">${esc(m.nome || '')}</div><div class="info">${esc(info)}</div>${figlie(k).length ? `<div class="info">contiene ${figlie(k).join(', ')}</div>` : ''}${p.length ? `<div class="per">${p.join('  ')}</div>` : ''}</div>`;
+}
+function stampaEtichette() {
+  let ks = scatoleVere();
+  if (etQuali === 'chiuse') ks = ks.filter(chiusa);
+  if (etQuali === 'scegli') { const t = prompt('Numeri delle scatole, separati da virgola (es. 3, 7, C1):', ''); if (!t) return; const w = t.split(/[ ,;]+/).map(x => x.trim().toUpperCase()).filter(Boolean); ks = ks.filter(k => w.includes(codice(k).toUpperCase())); }
+  if (!ks.length) { alert('Nessuna scatola da stampare.'); return; }
+  if (etFmt === 1) stampaHTML(ks.map((k, i) => `<div class="${i < ks.length - 1 ? 'pb' : ''}">${etichetta(k, 'et1')}</div>`).join(''));
+  else { let h = ''; for (let i = 0; i < ks.length; i += 4) h += `<div class="et4wrap ${i + 4 < ks.length ? 'pb' : ''}">${ks.slice(i, i + 4).map(k => etichetta(k, 'et4')).join('')}</div>`; stampaHTML(h); }
+}
+function stampaLista() {
+  const ks = colli().filter(k => !isSpec(k) && (listaQuali === 'tutte' || dove(k) === listaQuali));
+  const t = totali(ks);
+  stampaHTML(`<h2 style="margin:0">Scatole: peso e misure${listaQuali === 'f' ? ' – Furgone' : (listaQuali === 'a' ? ' – Auto' : '')}</h2><div>${new Date().toLocaleDateString('it-IT')} · ${t.n} colli · ${kg(t.kg)} · ${m3(t.l)}</div>
+    <table class="lista" style="margin-top:4mm"><tr><th>N.</th><th>Nome</th><th class="r">Peso</th><th class="r">Misure (cm)</th><th>Note</th></tr>${ks.map(k => { const m = d.meta[k] || {}; return `<tr><td><b>${esc(codice(k))}</b></td><td>${esc(m.nome || '')}</td><td class="r">${peso(k) ? kg(peso(k)) : '—'}</td><td class="r">${litri(m) ? esc(m.lung + '×' + m.prof + '×' + m.alt) : '—'}</td><td>${[figlie(k).length ? 'contiene ' + figlie(k).join(', ') : '', pericoli(k).join(' ')].filter(Boolean).join(' · ')}</td></tr>`; }).join('')}</table>`);
+}
+function p0() {
+  const ks = scatoleVere(), nc = ks.filter(chiusa).length;
+  const senzaPM = ks.filter(k => !peso(k) || !litri(d.meta[k] || {})).length;
+  const senzaVal = Object.values(d.scatole).flat().filter(o => o.valore == null || o.valore === '' || isNaN(o.valore)).length;
+  const dop = doppioni();
+  const s = (v, cur, fn, t) => `<button class="${cur === v ? 'on' : ''}" onclick="${fn}=${typeof v === 'string' ? `'${v}'` : v};disegna()">${t}</button>`;
+  return `<div class="guida">Qui prepari e chiudi le scatole: <b>lucchetto, etichette, lista per il traslocatore</b>. Per aggiungere oggetti, peso e misure vai al passo 1.</div>
+    <div class="tot">🔒 Chiuse ${nc} di ${ks.length}${senzaPM ? ` · <span class="rosso">${senzaPM} senza peso o misure</span>` : ''}${senzaVal ? ` · ${senzaVal} oggetti senza valore` : ''}</div>
+    <div class="card"><b>🏷️ Etichette</b>
+      <div class="seg" style="width:max-content;margin-top:6px">${s(4, etFmt, 'etFmt', '4 per foglio')}${s(1, etFmt, 'etFmt', '1 per foglio')}</div>
+      <div class="seg" style="width:max-content;margin-top:6px">${s('tutte', etQuali, 'etQuali', 'Tutte')}${s('chiuse', etQuali, 'etQuali', 'Solo chiuse')}${s('scegli', etQuali, 'etQuali', 'Scelgo io')}</div>
+      <button class="btn pri" style="margin-top:8px" onclick="stampaEtichette()">🖨️ Stampa etichette</button></div>
+    <div class="card"><b>📄 Lista scatole (peso e misure)</b> <span style="font-size:.8rem;color:#718096">per il traslocatore, senza contenuto</span>
+      <div class="seg" style="width:max-content;margin-top:6px">${s('f', listaQuali, 'listaQuali', '🚚 Furgone')}${s('a', listaQuali, 'listaQuali', '🚗 Auto')}${s('tutte', listaQuali, 'listaQuali', 'Tutte')}</div>
+      <button class="btn pri" style="margin-top:8px" onclick="stampaLista()">🖨️ Stampa lista</button></div>
+    <div class="card"><b>💰 Oggetti senza valore: ${senzaVal}</b><br><button class="btn" style="margin-top:6px" onclick="valoreSimbolico()">Dai un valore simbolico</button></div>
+    <div class="card"><b>🔒 Scatole aperte e chiuse</b>${ks.map(k => `<div class="riga"><div class="num">${esc(codice(k))}</div><div class="t">${esc(nome(k))}<small>${peso(k) ? kg(peso(k)) : '<span class="rosso">peso?</span>'} · ${litri(d.meta[k] || {}) ? 'misure ok' : '<span class="rosso">misure?</span>'} · ${oggettiDi(k).length} oggetti</small></div>
+      <label style="font-size:.8rem;text-align:center">${chiusa(k) ? '🔒' : '🔓'}<br><input type="checkbox" class="ck" ${chiusa(k) ? 'checked' : ''} onchange="setChiusa('${k}',this.checked)"></label></div>`).join('')}</div>
+    <div class="card"><b>👯 Possibili doppioni (${dop.length})</b>${dop.length ? dop.map(l => `<div class="riga"><div class="t">${l.map(([n, k]) => esc(n) + ' <small style="display:inline">(' + esc(isSpec(k) ? SPECIALI[k] : codice(k)) + ')</small>').join(' · ')}</div></div>`).join('') : '<div style="color:#718096;font-size:.88rem">Nessuno.</div>'}</div>
+    ${haVecchia() ? `<div class="card"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="ck" ${d.soloNuova ? 'checked' : ''} onchange="d.soloNuova=this.checked;salva();disegna()"> Uso <b>solo questa app</b> (nascondi «Aggiorna dall'app vecchia», così non sovrascrivo per sbaglio il lavoro fatto qui)</label></div>` : ''}
+    <button class="btn pri" onclick="vai(1)">Avanti: scatole →</button>`;
 }
 function importaVecchia() { try { d = daVecchio(JSON.parse(localStorage.getItem(VECCHIA))); salva(); vai(1); } catch (e) { alert('Non riesco a leggere i dati: ' + e.message); } }
 function importaFile(inp) {
@@ -173,7 +251,7 @@ function p1() {
   const lista = ks.filter(k => !q || nome(k).toLowerCase().includes(q) || oggettiDi(k).some(o => String(o.nome).toLowerCase().includes(q)));
   return `<div class="guida">Ogni scatola: <b>numero, peso, misure</b> e cosa c'è dentro. Tocca una scatola per aprirla.</div>
     <div class="tot">${ks.filter(k => !isSpec(k)).length} colli · ${kg(kgT)} · ${m3(lT)}${senza ? ` · <span class="rosso">${senza} senza peso o misure</span>` : ''}</div>
-    ${haVecchia() ? `<div class="no-print" style="margin-bottom:8px"><button class="btn" onclick="aggiornaDaVecchia()">🔄 Aggiorna dall'app vecchia</button></div>` : ''}
+    ${haVecchia() && !d.soloNuova ? `<div class="no-print" style="margin-bottom:8px"><button class="btn" onclick="aggiornaDaVecchia()">🔄 Aggiorna dall'app vecchia</button></div>` : ''}
     <div class="card no-print"><input type="text" placeholder="🔍 Cerca una scatola o un oggetto" value="${esc(cerca)}" id="cerca" oninput="cerca=this.value;disegna();const e=document.getElementById('cerca');e.focus();e.setSelectionRange(e.value.length,e.value.length)"></div>
     <div class="card">${lista.map(k => {
       const m = d.meta[k] || {}, o = oggettiDi(k), p = pericoli(k), manca = !isSpec(k) && (!peso(k) || !litri(m));
@@ -193,7 +271,7 @@ function dettaglio(k) {
   const m = d.meta[k] || {}, o = d.scatole[k] || [];
   const madri = tutteLeChiavi().filter(x => !isSpec(x) && x !== k && !isCont(x));
   return `<button class="btn" onclick="aperta=null;disegna()">← Tutte le scatole</button>
-    <div class="card"><h2 style="margin:4px 0 8px">${esc(isSpec(k) ? nome(k) : (isCont(k) ? 'Mobile ' + codice(k) : 'Scatola ' + k))}</h2>
+    <div class="card"><h2 style="margin:4px 0 8px">${esc(isSpec(k) ? nome(k) : (isCont(k) ? 'Mobile ' + codice(k) : 'Scatola ' + k))}${!isSpec(k) ? ` <label style="font-size:.9rem;font-weight:400;float:right">${chiusa(k) ? '🔒 chiusa' : '🔓 aperta'} <input type="checkbox" class="ck" style="vertical-align:middle" ${chiusa(k) ? 'checked' : ''} onchange="setChiusa('${k}',this.checked)"></label>` : ''}</h2>
     ${isSpec(k) ? '' : `<label class="f">Nome</label><input type="text" value="${esc(m.nome)}" onchange="setMeta('${k}','nome',this.value.trim())">
     <div class="g3"><div><label class="f">Peso (kg)</label><input type="number" inputmode="decimal" value="${esc(m.peso)}" onchange="setMeta('${k}','peso',this.value)"></div>
     <div><label class="f">Lungh. (cm)</label><input type="number" inputmode="decimal" value="${esc(m.lung)}" onchange="setMeta('${k}','lung',this.value)"></div>
