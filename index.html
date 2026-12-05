@@ -93,7 +93,18 @@ let d = nuovo();
 let filtroL = 'tutti';
 const LUOGHI = { casa: '🏠 Casa', box: '📦 Box storage', arrivo: '✅ Già a destinazione' };
 const luogo = k => (d.meta[k] || {}).luogo || 'casa';
-function setLuogo(k, v) { setMeta(k, 'luogo', v); disegna(); }
+function radice(k) { let r = String(k), n = 0; while (d.annidate[r] && n++ < 20) r = String(d.annidate[r]); return r; }
+const pericolosa = k => pericoli(k).length > 0;
+function setLuogo(k, v) {
+  if (v === 'box' && pericolosa(radice(k))) { alert('Questo collo contiene oggetti pericolosi (' + pericoli(radice(k)).join(', ') + '): non può stare nel box storage. Deve partire con il 1° viaggio o con te in auto.'); return; }
+  setMeta(k, 'luogo', v); disegna();
+}
+// dopo aver segnato un oggetto pericoloso: avvisa se il suo collo è nel box o nel 2° viaggio
+function controllaPericolo(k) {
+  const r = radice(k); if (!pericolosa(r)) return;
+  const pb = []; if (!isSpec(r) && luogo(r) === 'box') pb.push('è nel box storage'); if (dove(r) === 'f' && d.dueViaggi && viaggio(r) === '2') pb.push('è nel 2° viaggio');
+  if (pb.length) alert('Attenzione: ' + nome(r) + ' ora contiene oggetti pericolosi ed ' + pb.join(' e ') + '. Deve partire con il 1° viaggio o con te in auto.');
+}
 let etFmt = 4, etQuali = 'tutte', listaQuali = 'f';
 let passo = 1, aperta = null, filtroV = 'tutti', listaD = 'f', cerca = '';
 function nuovo() { return { doc: null, cap: { bag: 1237, carico: 390, box: false, boxL: 400, boxKg: 20, tetto: 75 }, ignoraDup: {}, scatole: {}, meta: {}, annidate: {}, dove: {}, viaggio: {}, dueViaggi: false, maxV1: '', car: {}, colliNum: false, ultimoExport: 0 }; }
@@ -305,7 +316,7 @@ function addOgg(k) {
   const nm = document.getElementById('nuovoNome').value.trim(); if (!nm) return;
   const v = document.getElementById('nuovoVal').value, p = document.getElementById('nuovoPer').value;
   const o = { nome: nm }; if (v !== '') o.valore = Number(String(v).replace(',', '.')); if (p) o.pericolo = p;
-  (d.scatole[k] = d.scatole[k] || []).push(o); salva(); disegna(); setTimeout(() => { const e = document.getElementById('nuovoNome'); if (e) e.focus(); }, 0);
+  (d.scatole[k] = d.scatole[k] || []).push(o); salva(); disegna(); if (o.pericolo) controllaPericolo(k); setTimeout(() => { const e = document.getElementById('nuovoNome'); if (e) e.focus(); }, 0);
 }
 let inModifica = null;
 function modOgg(k, i) { inModifica = k + '|' + i; disegna(); }
@@ -321,7 +332,7 @@ function salvaOgg(k, i) {
   if (nm) o.nome = nm;
   if (String(v).trim() === '') delete o.valore; else o.valore = Number(String(v).replace(',', '.'));
   if (p) o.pericolo = p; else delete o.pericolo;
-  inModifica = null; salva(); disegna();
+  inModifica = null; salva(); disegna(); if (o.pericolo) controllaPericolo(k);
 }
 function delOgg(k, i) { if (!confirm('Togliere «' + d.scatole[k][i].nome + '»?')) return; d.scatole[k].splice(i, 1); salva(); disegna(); }
 function setMadre(k, v) { if (v) d.annidate[k] = v; else delete d.annidate[k]; salva(); aperta = null; disegna(); }
@@ -333,13 +344,17 @@ function delScatola(k) {
 
 // ── 2. DOVE VANNO ──
 function setDove(k, v) { if (v) d.dove[k] = v; else delete d.dove[k]; salva(); disegna(); }
-function setV(k, v) { d.viaggio[k] = v; salva(); disegna(); }
+function setV(k, v) {
+  if (v === '2' && pericolosa(k)) { alert('Questo collo contiene oggetti pericolosi (' + pericoli(k).join(', ') + '): non può aspettare nel box fino al 2° viaggio. Lascialo nel 1° viaggio o mettilo in auto.'); return; }
+  d.viaggio[k] = v; salva(); disegna();
+}
 function totali(ks) { let kgT = 0, l = 0; ks.forEach(k => { kgT += peso(k); l += isSpec(k) ? 0 : litri(d.meta[k] || {}); }); return { n: ks.reduce((n, k) => n + (isSpec(k) ? (d.scatole[k] || []).length : 1), 0), kg: kgT, l }; }
 function riempi() {
   const max = n0(d.maxV1); if (!max) { alert('Scrivi prima il peso massimo del 1° viaggio.'); return; }
   if (Object.keys(d.viaggio).length && !confirm('Rifare la divisione? Le scelte fatte a mano vengono sostituite.')) return;
   const ks = colli().filter(k => dove(k) === 'f'); let t = 0; d.viaggio = {};
-  ks.filter(k => peso(k) > 0).sort((a, b) => peso(b) - peso(a)).forEach(k => { if (t + peso(k) <= max) { t += peso(k); d.viaggio[k] = '1'; } else d.viaggio[k] = '2'; });
+  ks.filter(pericolosa).forEach(k => { t += peso(k); d.viaggio[k] = '1'; });  // i pericolosi partono sempre col 1° viaggio
+  ks.filter(k => peso(k) > 0 && !pericolosa(k)).sort((a, b) => peso(b) - peso(a)).forEach(k => { if (t + peso(k) <= max) { t += peso(k); d.viaggio[k] = '1'; } else d.viaggio[k] = '2'; });
   ks.forEach(k => { if (!d.viaggio[k]) d.viaggio[k] = '2'; }); salva(); disegna();
 }
 function setCap(f, v) { d.cap[f] = (f === 'box') ? v : n0(v); salva(); disegna(); }
@@ -366,6 +381,7 @@ function p2() {
   const ks = colli(), F = ks.filter(k => dove(k) === 'f'), A = ks.filter(k => dove(k) === 'a'), X = ks.filter(k => !dove(k));
   const tf = totali(F), ta = totali(A), max = n0(d.maxV1);
   let h = `<div class="guida">Per ogni collo scegli <b>🚚 Furgone</b> o <b>🚗 Auto</b>. Quelli senza scelta restano «da decidere».</div>
+    ${(() => { const p = ks.filter(k => !isSpec(k) && pericolosa(k) && (luogo(k) === 'box' || (dove(k) === 'f' && d.dueViaggi && viaggio(k) === '2'))); return p.length ? `<div class="avviso">⚠️ Pericolosi da spostare: ${p.map(k => esc(codice(k)) + (luogo(k) === 'box' ? ' (nel box)' : ' (2° viaggio)')).join(', ')}. Devono partire con il 1° viaggio o in auto.</div>` : ''; })()}
     <div class="tot">🚚 Furgone: ${tf.n} colli · ${kg(tf.kg)} · ${m3(tf.l)}${['casa', 'box'].map(l => { const t = totali(F.filter(k => !isSpec(k) && luogo(k) === l)); return t.n ? `<br><span style="font-weight:400">&nbsp;&nbsp;${LUOGHI[l]}: ${t.n} colli · ${kg(t.kg)}</span>` : ''; }).join('')}<br>🚗 Auto: ${ta.n} colli · ${kg(ta.kg)} · ${m3(ta.l)}${X.length ? `<br><span class="rosso">❓ Da decidere: ${X.length}</span>` : ''}</div>
     <div class="card no-print"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="ck" ${d.dueViaggi ? 'checked' : ''} onchange="d.dueViaggi=this.checked;salva();disegna()"><span>Il furgone fa <b>due viaggi</b></span></label>`;
   if (d.dueViaggi) {
