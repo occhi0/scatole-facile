@@ -96,7 +96,7 @@ const luogo = k => (d.meta[k] || {}).luogo || 'casa';
 function setLuogo(k, v) { setMeta(k, 'luogo', v); disegna(); }
 let etFmt = 4, etQuali = 'tutte', listaQuali = 'f';
 let passo = 1, aperta = null, filtroV = 'tutti', listaD = 'f', cerca = '';
-function nuovo() { return { scatole: {}, meta: {}, annidate: {}, dove: {}, viaggio: {}, dueViaggi: false, maxV1: '', car: {}, colliNum: false, ultimoExport: 0 }; }
+function nuovo() { return { doc: null, cap: { bag: 1237, carico: 390, box: false, boxL: 400, boxKg: 20, tetto: 75 }, ignoraDup: {}, scatole: {}, meta: {}, annidate: {}, dove: {}, viaggio: {}, dueViaggi: false, maxV1: '', car: {}, colliNum: false, ultimoExport: 0 }; }
 function carica() { try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); if (x && x.scatole) d = Object.assign(nuovo(), x); } catch (e) {} }
 function salva() { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { alert('Non riesco a salvare: memoria piena?'); } }
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -156,6 +156,8 @@ function daVecchio(x) {
     else if ((sel.auto || {})[k] || k === 'auto') n.dove[k] = 'a';
     else if ((sel.furgoneExtra || {})[k]) n.dove[k] = 'f';
   });
+  try { const doc = JSON.parse((x.dogana || {}).doc || 'null') || JSON.parse(localStorage.getItem('dogana-documenti-v1') || 'null'); if (doc && doc.auto) n.doc = { auto: doc.auto, furgone: doc.furgone || [] }; } catch (e) {}
+  try { const cap = JSON.parse((x.dogana || {}).cap || 'null') || JSON.parse(localStorage.getItem('dogana-auto-capienza-v1') || 'null'); if (cap) Object.assign(n.cap, cap); } catch (e) {}
   Object.assign(n.viaggio, sel.v || {}); n.dueViaggi = !!sel.dueViaggi; n.maxV1 = sel.maxV1 || ''; Object.assign(n.car, sel.car || {});
   return n;
 }
@@ -177,8 +179,9 @@ const normNome = n => String(n || '').toLowerCase().replace(/\(.*?\)/g, ' ').rep
 function doppioni() {
   const g = {};
   Object.keys(d.scatole).forEach(k => (d.scatole[k] || []).forEach(o => { const c = normNome(o.nome); if (c) (g[c] = g[c] || []).push([o.nome, k]); }));
-  return Object.values(g).filter(l => l.length > 1 && new Set(l.map(x => x[1])).size > 1);
+  return Object.keys(g).filter(c => !(d.ignoraDup || {})[c] && g[c].length > 1 && new Set(g[c].map(x => x[1])).size > 1).map(c => Object.assign(g[c], { chiave: c }));
 }
+function nonDoppione(c) { d.ignoraDup = d.ignoraDup || {}; d.ignoraDup[c] = true; salva(); disegna(); }
 function valoreSimbolico() {
   const n = Object.values(d.scatole).flat().filter(o => o.valore == null || o.valore === '' || isNaN(o.valore)).length;
   if (!n) { alert('Tutti gli oggetti hanno già un valore.'); return; }
@@ -223,7 +226,7 @@ function p0() {
     <div class="card"><b>💰 Oggetti senza valore: ${senzaVal}</b><br><button class="btn" style="margin-top:6px" onclick="valoreSimbolico()">Dai un valore simbolico</button></div>
     <div class="card"><b>🔒 Scatole aperte e chiuse</b>${ks.map(k => `<div class="riga"><div class="num">${esc(codice(k))}</div><div class="t">${esc(nome(k))}<small>${peso(k) ? kg(peso(k)) : '<span class="rosso">peso?</span>'} · ${litri(d.meta[k] || {}) ? 'misure ok' : '<span class="rosso">misure?</span>'} · ${oggettiDi(k).length} oggetti</small></div>
       <label style="font-size:.8rem;text-align:center">${chiusa(k) ? '🔒' : '🔓'}<br><input type="checkbox" class="ck" ${chiusa(k) ? 'checked' : ''} onchange="setChiusa('${k}',this.checked)"></label></div>`).join('')}</div>
-    <div class="card"><b>👯 Possibili doppioni (${dop.length})</b>${dop.length ? dop.map(l => `<div class="riga"><div class="t">${l.map(([n, k]) => esc(n) + ' <small style="display:inline">(' + esc(isSpec(k) ? SPECIALI[k] : codice(k)) + ')</small>').join(' · ')}</div></div>`).join('') : '<div style="color:#718096;font-size:.88rem">Nessuno.</div>'}</div>
+    <div class="card"><b>👯 Possibili doppioni (${dop.length})</b>${dop.length ? dop.map(l => `<div class="riga"><button class="btn picc" style="order:2;white-space:nowrap" onclick="nonDoppione('${l.chiave}')">✓ Non è un doppione</button><div class="t">${l.map(([n, k]) => esc(n) + ' <small style="display:inline">(' + esc(isSpec(k) ? SPECIALI[k] : codice(k)) + ')</small>').join(' · ')}</div></div>`).join('') : '<div style="color:#718096;font-size:.88rem">Nessuno.</div>'}</div>
     ${haVecchia() ? `<div class="card"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="ck" ${d.soloNuova ? 'checked' : ''} onchange="d.soloNuova=this.checked;salva();disegna()"><span>Uso <b>solo questa app</b> (nascondi «Aggiorna dall'app vecchia», così non sovrascrivo per sbaglio il lavoro fatto qui)</span></label></div>` : ''}
     <button class="btn pri" onclick="vai(1)">Avanti: scatole →</button>`;
 }
@@ -332,6 +335,26 @@ function riempi() {
   ks.filter(k => peso(k) > 0).sort((a, b) => peso(b) - peso(a)).forEach(k => { if (t + peso(k) <= max) { t += peso(k); d.viaggio[k] = '1'; } else d.viaggio[k] = '2'; });
   ks.forEach(k => { if (!d.viaggio[k]) d.viaggio[k] = '2'; }); salva(); disegna();
 }
+function setCap(f, v) { d.cap[f] = (f === 'box') ? v : n0(v); salva(); disegna(); }
+function barra(etich, usato, max, fmt) {
+  if (!max) return `<div style="margin-top:6px">${etich}: ${fmt(usato)} <small>(manca la capienza)</small></div>`;
+  const pc = Math.min(100, usato / max * 100), oltre = usato > max;
+  return `<div style="margin-top:8px">${etich}: <b>${fmt(usato)}</b> di ${fmt(max)} — ${oltre ? `<span class="rosso">oltre di ${fmt(usato - max)}</span>` : `restano ${fmt(max - usato)}`}
+    <div style="height:10px;background:#edf2f7;border-radius:5px;margin-top:3px"><div style="height:10px;width:${pc}%;background:${oltre ? '#c53030' : (pc > 85 ? '#dd6b20' : '#38a169')};border-radius:5px"></div></div></div>`;
+}
+function capienzaAuto(A) {
+  const c = d.cap, t = totali(A);
+  const inp = (f, lab, u) => `<div><label class="f">${lab}</label><input type="number" inputmode="decimal" value="${esc(c[f])}" onchange="setCap('${f}',this.value)"> ${u}</div>`;
+  const capL = n0(c.bag) + (c.box ? n0(c.boxL) : 0), pesoBox = c.box ? n0(c.boxKg) : 0;
+  let h = `<div class="card"><b>🚗 Capienza auto</b>
+    <div class="g3" style="grid-template-columns:1fr 1fr">${inp('bag', 'Bagagliaio (L)', '')}${inp('carico', 'Carico utile (kg, senza di te)', '')}</div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" class="ck" ${c.box ? 'checked' : ''} onchange="setCap('box',this.checked)"><span>📦 Box sul tetto</span></label>`;
+  if (c.box) h += `<div class="g3">${inp('boxL', 'Volume box (L)', '')}${inp('boxKg', 'Peso box + barre (kg)', '')}${inp('tetto', 'Max sul tetto (kg)', '')}</div>`;
+  h += barra('📐 Volume', t.l, capL, l => Math.round(l).toLocaleString('it-IT') + ' L') + barra('⚖️ Peso', t.kg + pesoBox, n0(c.carico), kg);
+  if (c.box) h += `<div style="font-size:.82rem;margin-top:6px">Nel box puoi mettere al massimo <b>${kg(Math.max(0, n0(c.tetto) - pesoBox))}</b> (carico sul tetto meno box e barre).</div>`;
+  h += `<div style="font-size:.78rem;color:#718096;margin-top:6px">Le scatole non riempiono mai tutto lo spazio: tieni un margine.</div></div>`;
+  return h;
+}
 function p2() {
   const ks = colli(), F = ks.filter(k => dove(k) === 'f'), A = ks.filter(k => dove(k) === 'a'), X = ks.filter(k => !dove(k));
   const tf = totali(F), ta = totali(A), max = n0(d.maxV1);
@@ -347,6 +370,7 @@ function p2() {
   h += `</div><div class="card">${ks.map(k => `<div class="riga"><div class="num">${isSpec(k) ? '•' : codice(k)}</div><div class="t">${esc(nome(k))}<small>${peso(k) ? kg(peso(k)) : (isSpec(k) ? (d.scatole[k] || []).length + ' oggetti' : '—')}</small>
       ${dove(k) === 'f' && d.dueViaggi ? `<div class="seg" style="margin-top:4px;width:max-content"><button class="${viaggio(k) === '1' ? 'on' : ''}" onclick="setV('${k}','1')">Viaggio 1</button><button class="${viaggio(k) === '2' ? 'on' : ''}" onclick="setV('${k}','2')">Viaggio 2</button></div>` : ''}</div>
       <div class="seg"><button class="${dove(k) === 'f' ? 'on' : ''}" onclick="setDove('${k}','f')">🚚</button><button class="${dove(k) === 'a' ? 'on' : ''}" onclick="setDove('${k}','a')">🚗</button><button class="${!dove(k) ? 'on' : ''}" onclick="setDove('${k}','')">?</button></div></div>`).join('')}</div>
+    ${capienzaAuto(A)}
     <button class="btn" onclick="vai(1)">← Scatole</button> <button class="btn pri" onclick="vai(3)">Avanti: dogana →</button>`;
   return h;
 }
@@ -364,6 +388,25 @@ function qta(nm) {
   return m ? parseInt(m[1], 10) : 1;
 }
 function lista(t) { const ks = colli().filter(k => dove(k) === t); return (t === 'f' && d.dueViaggi && filtroV !== 'tutti') ? ks.filter(k => viaggio(k) === filtroV) : ks; }
+const DOC_GRUPPI = { auto: '🚗 Auto – con te alla guida', furgone: '🚚 Furgone – da dare al traslocatore' };
+const DOC_INIZIALI = {
+  auto: ['Documento d\'identità', 'Dichiarazione di partenza (Comune di Bellinzona)', 'Certificato di domicilio storico (12 mesi di residenza)', 'Prova della residenza in Italia', 'Modulo F-01 A compilato e firmato', 'Elenco masserizie auto con valore totale', 'Carta grigia dell\'auto', 'Documenti di acquisto o leasing dell\'auto (di scorta)'],
+  furgone: ['Elenco masserizie furgone con valore totale', 'Peso e volume comunicati al traslocatore', 'Documento d\'identità (copia)', 'Dichiarazione di partenza (copia)', 'Prova della residenza in Italia (copia)', 'Modulo F-01 A per il furgone: chiedere al traslocatore se serve']
+};
+function docs() { if (!d.doc) { d.doc = {}; Object.keys(DOC_INIZIALI).forEach(g => d.doc[g] = DOC_INIZIALI[g].map(t => ({ t, ok: false, o: false, c: false, n: '' }))); } return d.doc; }
+function docSet(g, i, f, v) { docs()[g][i][f] = v; salva(); disegna(); }
+function docNota(g, i, v) { docs()[g][i].n = v; salva(); }
+function docDel(g, i) { if (!confirm('Togliere «' + docs()[g][i].t + '» dalla lista?')) return; docs()[g].splice(i, 1); salva(); disegna(); }
+function docAdd(g) { const t = prompt('Nuovo documento:'); if (!t || !t.trim()) return; docs()[g].push({ t: t.trim(), ok: false, o: false, c: false, n: '' }); salva(); disegna(); }
+function sezioneDocumenti() {
+  const D = docs();
+  return `<details class="card no-print" ${docAperti ? 'open' : ''} ontoggle="docAperti=this.open"><summary style="cursor:pointer"><b>📑 Documenti</b> — ${Object.keys(DOC_GRUPPI).map(g => `${DOC_GRUPPI[g].split(' ')[0]} ${(D[g] || []).filter(x => x.ok).length} di ${(D[g] || []).length} pronti`).join(' · ')}</summary>
+    ${Object.keys(DOC_GRUPPI).map(g => `<div style="margin-top:10px"><b>${DOC_GRUPPI[g]}</b>${(D[g] || []).map((x, i) => `<div class="riga" style="flex-wrap:wrap"><input type="checkbox" class="ck" ${x.ok ? 'checked' : ''} onchange="docSet('${g}',${i},'ok',this.checked)"><div class="t" style="${x.ok ? 'color:#276749' : ''}">${esc(x.t)}</div>
+      <label style="font-size:.78rem"><input type="checkbox" ${x.o ? 'checked' : ''} onchange="docSet('${g}',${i},'o',this.checked)"> Originale</label><label style="font-size:.78rem"><input type="checkbox" ${x.c ? 'checked' : ''} onchange="docSet('${g}',${i},'c',this.checked)"> Copia</label><button class="btn picc ross" onclick="docDel('${g}',${i})">✕</button>
+      <input type="text" placeholder="Nota" value="${esc(x.n)}" onchange="docNota('${g}',${i},this.value)" style="flex-basis:100%;padding:5px;font-size:14px"></div>`).join('')}
+      <button class="btn picc" onclick="docAdd('${g}')">➕ Aggiungi documento</button></div>`).join('')}</details>`;
+}
+let docAperti = false;
 function p3() {
   const ks = lista(listaD);
   const tit = 'Elenco masserizie – ' + (listaD === 'f' ? 'Furgone' + (d.dueViaggi && filtroV !== 'tutti' ? ' – Viaggio ' + filtroV : '') : 'Auto');
@@ -384,7 +427,8 @@ function p3() {
   vuoti.forEach(k => { righe += `<tr><td>Mobile: ${esc((d.meta[k] || {}).nome || codice(k))}${rc([codice(k)])}</td><td class="r">1 pz</td><td class="r">da indicare</td></tr>`; });
   righe += '<tr class="vuota"><td>&nbsp;</td><td></td><td></td></tr>'.repeat(4);
   const t = totali(ks), nColli = ks.reduce((n, k) => n + (isSpec(k) ? (d.scatole[k] || []).length : 1), 0);
-  return `<div class="guida no-print">L'elenco per la dogana si fa da solo, raggruppato a voci con quantità e valore. Scegli la lista e stampa.</div>
+  return `<div class="guida no-print">L'elenco per la dogana si fa da solo, raggruppato a voci con quantità e valore. Scegli la lista e stampa. Sotto, la lista dei documenti da portare.</div>
+    ${sezioneDocumenti()}
     <div class="card no-print"><div class="seg" style="width:max-content"><button class="${listaD === 'f' ? 'on' : ''}" onclick="listaD='f';disegna()">🚚 Furgone</button><button class="${listaD === 'a' ? 'on' : ''}" onclick="listaD='a';disegna()">🚗 Auto</button></div>
       ${listaD === 'f' && d.dueViaggi ? `<div class="seg" style="width:max-content;margin-top:6px">${[['tutti', 'Tutto'], ['1', 'Viaggio 1'], ['2', 'Viaggio 2']].map(([v, x]) => `<button class="${filtroV === v ? 'on' : ''}" onclick="filtroV='${v}';disegna()">${x}</button>`).join('')}</div>` : ''}
       <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" class="ck" ${d.colliNum ? 'checked' : ''} onchange="d.colliNum=this.checked;salva();disegna()"><span>Mostra i numeri dei colli (versione per il controllo)</span></label>
