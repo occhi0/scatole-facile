@@ -275,7 +275,7 @@ function p1() {
     <details class="av no-print"><summary>Copia di sicurezza</summary><div style="margin-top:6px"><button class="btn" onclick="esporta()">💾 Salva copia (file)</button><button class="btn" onclick="document.getElementById('file').click()">📂 Apri copia</button></div></details>
     <div style="margin-top:14px"><button class="btn pri" onclick="vai(2)">Avanti: dove vanno →</button></div>`;
 }
-function apri(k) { aperta = k; disegna(); window.scrollTo(0, 0); }
+function apri(k) { inModifica = null; aperta = k; disegna(); window.scrollTo(0, 0); }
 function nuovaScatola() { let n = 1; while (d.scatole[n]) n++; d.scatole[n] = []; d.meta[n] = { nome: '' }; salva(); passo = 1; apri(String(n)); }
 function nuovoMobile() { let n = BASE_CONT + 1; while (d.scatole[n]) n++; d.scatole[n] = []; d.meta[n] = { nome: 'Mobile', tipo: 'mobile' }; salva(); passo = 1; apri(String(n)); }
 function setMeta(k, f, v) { d.meta[k] = d.meta[k] || {}; d.meta[k][f] = v; salva(); }
@@ -290,7 +290,7 @@ function dettaglio(k) {
     <div><label class="f">Altezza</label><input type="number" inputmode="decimal" value="${esc(m.alt)}" onchange="setMeta('${k}','alt',this.value)"></div></div>
     <div class="g3"><div><label class="f">Peso (kg)</label><input type="number" inputmode="decimal" value="${esc(m.peso)}" onchange="setMeta('${k}','peso',this.value)"></div></div>
     <label class="f">Dove si trova adesso</label><div class="seg" style="width:max-content">${Object.keys(LUOGHI).map(l => `<button class="${luogo(k) === l ? 'on' : ''}" onclick="setLuogo('${k}','${l}')">${LUOGHI[l]}</button>`).join('')}</div>`}</div>
-    <div class="card"><b>Dentro (${o.length})</b>${o.map((x, i) => `<div class="riga"><div class="t">${esc(x.nome)}<small>${x.valore != null && x.valore !== '' ? 'CHF ' + esc(x.valore) : 'senza valore'}${x.pericolo ? ' · <span class="per">' + PERIC[x.pericolo] + '</span>' : ''}</small></div>
+    <div class="card"><b>Dentro (${o.length})</b>${o.map((x, i) => inModifica === k + '|' + i ? formOgg(k, i, x) : `<div class="riga"><div class="t">${esc(x.nome)}<small>${x.valore != null && x.valore !== '' ? 'CHF ' + esc(x.valore) : 'senza valore'}${x.pericolo ? ' · <span class="per">' + PERIC[x.pericolo] + '</span>' : ''}</small></div>
       <button class="btn picc" onclick="modOgg('${k}',${i})">✏️</button><button class="btn picc ross" onclick="delOgg('${k}',${i})">✕</button></div>`).join('')}
       ${figlie(k).map(f => `<div class="riga" onclick="apri('${f}')" style="cursor:pointer"><div class="t">📦 Dentro c'è la scatola ${f}<small>${oggettiDi(f).length} oggetti</small></div><span>›</span></div>`).join('')}
       <div style="margin-top:8px"><label class="f">Nuovo oggetto (es. «Pentole n.5»)</label><input type="text" id="nuovoNome" placeholder="Nome e, se vuoi, n. pezzi">
@@ -307,14 +307,21 @@ function addOgg(k) {
   const o = { nome: nm }; if (v !== '') o.valore = Number(String(v).replace(',', '.')); if (p) o.pericolo = p;
   (d.scatole[k] = d.scatole[k] || []).push(o); salva(); disegna(); setTimeout(() => { const e = document.getElementById('nuovoNome'); if (e) e.focus(); }, 0);
 }
-function modOgg(k, i) {
-  const o = d.scatole[k][i];
-  const nm = prompt('Nome:', o.nome); if (nm === null) return;
-  const v = prompt('Valore CHF (vuoto = senza valore):', o.valore != null ? o.valore : ''); if (v === null) return;
-  const p = prompt('Pericolo: scrivi b = batterie, i = infiammabile, a = altro, vuoto = nessuno', o.pericolo || ''); if (p === null) return;
-  o.nome = nm.trim() || o.nome; if (v.trim() === '') delete o.valore; else o.valore = Number(v.replace(',', '.'));
-  if (['b', 'i', 'a'].includes(p.trim().toLowerCase())) o.pericolo = p.trim().toLowerCase(); else delete o.pericolo;
-  salva(); disegna();
+let inModifica = null;
+function modOgg(k, i) { inModifica = k + '|' + i; disegna(); }
+function formOgg(k, i, x) {
+  return `<div class="riga" style="flex-direction:column;align-items:stretch;background:#ebf8ff;border-radius:9px;padding:8px">
+    <label class="f">Nome</label><input type="text" id="mNome" value="${esc(x.nome)}">
+    <div class="g3"><div><label class="f">Valore CHF</label><input type="number" inputmode="decimal" id="mVal" value="${x.valore != null ? esc(x.valore) : ''}"></div>
+    <div style="grid-column:span 2"><label class="f">Pericolo</label><select id="mPer">${[['', 'Nessuno'], ['b', '🔋 Batterie'], ['i', '🔥 Infiammabile'], ['a', '⚠️ Altro']].map(([v, t]) => `<option value="${v}" ${(x.pericolo || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
+    <div style="margin-top:6px"><button class="btn pri" onclick="salvaOgg('${k}',${i})">💾 Salva</button><button class="btn" onclick="inModifica=null;disegna()">Annulla</button></div></div>`;
+}
+function salvaOgg(k, i) {
+  const o = d.scatole[k][i], nm = document.getElementById('mNome').value.trim(), v = document.getElementById('mVal').value, p = document.getElementById('mPer').value;
+  if (nm) o.nome = nm;
+  if (String(v).trim() === '') delete o.valore; else o.valore = Number(String(v).replace(',', '.'));
+  if (p) o.pericolo = p; else delete o.pericolo;
+  inModifica = null; salva(); disegna();
 }
 function delOgg(k, i) { if (!confirm('Togliere «' + d.scatole[k][i].nome + '»?')) return; d.scatole[k].splice(i, 1); salva(); disegna(); }
 function setMadre(k, v) { if (v) d.annidate[k] = v; else delete d.annidate[k]; salva(); aperta = null; disegna(); }
