@@ -203,10 +203,10 @@ function stampaEtichette() {
   else { let h = ''; for (let i = 0; i < ks.length; i += 4) h += `<div class="et4wrap ${i + 4 < ks.length ? 'pb' : ''}">${ks.slice(i, i + 4).map(k => etichetta(k, 'et4')).join('')}</div>`; stampaHTML(h); }
 }
 function stampaLista() {
-  const ks = colli().filter(k => !isSpec(k) && (listaQuali === 'tutte' || dove(k) === listaQuali));
+  const { ord: ks, n: nCar } = ordineCarico(colli().filter(k => !isSpec(k) && (listaQuali === 'tutte' || dove(k) === listaQuali)));
   const t = totali(ks);
   stampaHTML(`<h2 style="margin:0">Scatole: peso e misure${listaQuali === 'f' ? ' – Furgone' : (listaQuali === 'a' ? ' – Auto' : '')}</h2><div>${new Date().toLocaleDateString('it-IT')} · ${t.n} colli · ${kg(t.kg)} · ${m3(t.l)}</div>
-    <table class="lista" style="margin-top:4mm"><tr><th>N.</th><th>Nome</th><th class="r">Peso</th><th class="r">Misure (cm)</th><th>Dove</th><th>Note</th></tr>${ks.map(k => { const m = d.meta[k] || {}; return `<tr><td><b>${esc(codice(k))}</b></td><td>${esc(m.nome || '')}</td><td class="r">${peso(k) ? kg(peso(k)) : '—'}</td><td class="r">${litri(m) ? esc(m.lung + '×' + m.prof + '×' + m.alt) : '—'}</td><td>${LUOGHI[luogo(k)].replace(/^\S+ /, '')}</td><td>${[figlie(k).length ? 'contiene ' + figlie(k).join(', ') : '', pericoli(k).join(' ')].filter(Boolean).join(' · ')}</td></tr>`; }).join('')}</table>`);
+    <table class="lista" style="margin-top:4mm"><tr><th>Carico</th><th>N.</th><th>Nome</th><th class="r">Peso</th><th class="r">Misure (cm)</th><th>Dove</th><th>Note</th></tr>${ks.map(k => { const m = d.meta[k] || {}; return `<tr><td>${nCar[k]}</td><td><b>${esc(codice(k))}</b></td><td>${esc(m.nome || '')}</td><td class="r">${peso(k) ? kg(peso(k)) : '—'}</td><td class="r">${litri(m) ? esc(m.lung + '×' + m.prof + '×' + m.alt) : '—'}</td><td>${LUOGHI[luogo(k)].replace(/^\S+ /, '')}</td><td>${[figlie(k).length ? 'contiene ' + figlie(k).join(', ') : '', pericoli(k).join(' ')].filter(Boolean).join(' · ')}</td></tr>`; }).join('')}</table>`);
 }
 function p0() {
   const ks = scatoleVere(), nc = ks.filter(chiusa).length;
@@ -450,16 +450,25 @@ function p3() {
 
 // ── 4. CARICO ──
 function setCar(k, f, v) { const c = d.car[k] = d.car[k] || {}; if (v) c[f] = 1; else delete c[f]; if (!c.c && !c.s) delete d.car[k]; salva(); disegna(); }
+// ordine di carico: prima il luogo scelto (casa o box), poi dal più pesante (a parità, il più voluminoso); oggetti sciolti alla fine
+function ordineCarico(ks) {
+  const pri = d.primaCarico || 'casa', rango = k => isSpec(k) ? 3 : (luogo(k) === pri ? 0 : (luogo(k) === 'arrivo' ? 2 : 1));
+  const ord = ks.slice().sort((a, b) => rango(a) - rango(b) || peso(b) - peso(a) || litri(d.meta[b] || {}) - litri(d.meta[a] || {}) || String(a).localeCompare(String(b), 'it', { numeric: true }));
+  const n = {}; ord.forEach((k, i) => n[k] = i + 1); return { ord, n };
+}
+const cerchio = n => `<span style="display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;border:1.5px solid #4a5568;border-radius:50%;font-size:.85rem;font-weight:700">${n}</span>`;
 function p4() {
-  const ks = lista(listaD).filter(k => filtroL === 'tutti' || (!isSpec(k) && luogo(k) === filtroL) || (isSpec(k) && filtroL === 'casa')), c = k => d.car[k] || {};
+  const { ord, n: nCar } = ordineCarico(lista(listaD));
+  const ks = ord.filter(k => filtroL === 'tutti' || (!isSpec(k) && luogo(k) === filtroL) || (isSpec(k) && filtroL === 'casa')), c = k => d.car[k] || {};
   const nc = ks.filter(k => c(k).c).length, ns = ks.filter(k => c(k).s).length;
   const manca = f => ks.filter(k => !c(k)[f]).map(k => isSpec(k) ? 'sciolti' : codice(k));
-  return `<div class="guida">Spunta <b>⬆️</b> quando un collo sale sul mezzo e <b>⬇️</b> quando scende all'arrivo. Così vedi subito se manca qualcosa.</div>
+  return `<div class="guida">I colli sono in <b>ordine di carico</b> (numero nel cerchio): prima i più pesanti. Spunta <b>⬆️</b> quando un collo sale sul mezzo e <b>⬇️</b> quando scende all'arrivo.</div>
     <div class="card"><div class="seg" style="width:max-content"><button class="${listaD === 'f' ? 'on' : ''}" onclick="listaD='f';disegna()">🚚 Furgone</button><button class="${listaD === 'a' ? 'on' : ''}" onclick="listaD='a';disegna()">🚗 Auto</button></div>
       ${listaD === 'f' && d.dueViaggi ? `<div class="seg" style="width:max-content;margin-top:6px">${[['tutti', 'Tutto'], ['1', 'Viaggio 1'], ['2', 'Viaggio 2']].map(([v, x]) => `<button class="${filtroV === v ? 'on' : ''}" onclick="filtroV='${v}';disegna()">${x}</button>`).join('')}</div>` : ''}
-      <div class="seg" style="width:max-content;margin-top:6px">${[['tutti', 'Ovunque'], ['casa', '🏠 Casa'], ['box', '📦 Box']].map(([v, x]) => `<button class="${filtroL === v ? 'on' : ''}" onclick="filtroL='${v}';disegna()">${x}</button>`).join('')}</div></div>
+      <div class="seg" style="width:max-content;margin-top:6px">${[['tutti', 'Ovunque'], ['casa', '🏠 Casa'], ['box', '📦 Box']].map(([v, x]) => `<button class="${filtroL === v ? 'on' : ''}" onclick="filtroL='${v}';disegna()">${x}</button>`).join('')}</div>
+      <div style="margin-top:8px;font-size:.85rem">Carica prima: <span class="seg" style="display:inline-flex;vertical-align:middle">${[['casa', '🏠 Casa'], ['box', '📦 Box']].map(([v, x]) => `<button class="${(d.primaCarico || 'casa') === v ? 'on' : ''}" onclick="d.primaCarico='${v}';salva();disegna()">${x}</button>`).join('')}</span></div></div>
     <div class="tot">⬆️ Caricati ${nc} di ${ks.length}${nc < ks.length ? ` <small style="font-weight:400">— mancano: ${manca('c').join(', ')}</small>` : ' ✅'}<br>⬇️ Scaricati ${ns} di ${ks.length}${ns === ks.length && ks.length ? ' ✅' : (nc ? ` <small style="font-weight:400">— mancano: ${manca('s').join(', ')}</small>` : '')}</div>
-    <div class="card">${ks.map(k => `<div class="riga"><div class="num">${isSpec(k) ? '•' : codice(k)}</div><div class="t">${esc(nome(k))}<small>${peso(k) ? kg(peso(k)) : ''}${figlie(k).length ? ' · contiene ' + figlie(k).join(', ') : ''}</small></div>
+    <div class="card">${ks.map(k => `<div class="riga">${cerchio(nCar[k])}<div class="num">${isSpec(k) ? '•' : codice(k)}</div><div class="t">${esc(nome(k))}<small>${peso(k) ? kg(peso(k)) : ''}${figlie(k).length ? ' · contiene ' + figlie(k).join(', ') : ''}</small></div>
       <label>⬆️<input type="checkbox" class="ck" ${c(k).c ? 'checked' : ''} onchange="setCar('${k}','c',this.checked)"></label><label>⬇️<input type="checkbox" class="ck" ${c(k).s ? 'checked' : ''} onchange="setCar('${k}','s',this.checked)"></label></div>`).join('') || 'Nessun collo.'}</div>
     <button class="btn" onclick="if(confirm('Togliere tutte le spunte dei colli mostrati?')){${'lista(listaD).forEach(k=>delete d.car[k]);salva();disegna()'}}">Azzera spunte</button>
     <div><button class="btn" onclick="vai(3)">← Dogana</button> <button class="btn pri" onclick="vai(5)">Avanti: arrivo →</button></div>`;
